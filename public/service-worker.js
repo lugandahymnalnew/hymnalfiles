@@ -13,6 +13,7 @@ const ki = [
   "/src/images/step5.jpg",
   "/js/serv.js",
   "/js/donor-thanks.js",
+  "/js/home-nav.js",
   "/js/song-editor.js",
   "/favicon.ico",
   "/app logo.png",
@@ -55,7 +56,7 @@ const ki = [
 // The cache name is the version of the cached files. When it changes, the
 // old cache is dropped, so a new version of the site is not served from the
 // copy the browser kept from last time.
-const CACHE_NAME = 'my-website-cache-v10';
+const CACHE_NAME = 'my-website-cache-v11';
 const urlsToCache = ki;
 
 // Files that decide who is signed in. These are fetched from the network
