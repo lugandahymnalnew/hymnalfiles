@@ -19,31 +19,45 @@
       <nav class="home-nav">
         <a class="home-brand" href="/"><img src="/src/images/app.png" alt=""><span>Ennyimba Za Kristo</span></a>
         <div class="home-nav__links">
-          <a href="/feedback">Feedback</a>
-          <a href="/download.html">Get the app</a>
+          <a class="home-nav__secondary" href="/src/index.html">Hymns</a>
+          <a class="home-nav__secondary" href="/feedback">Feedback</a>
+          <a class="home-nav__secondary" href="/src/pages/mpagila.html">Donate</a>
+          <a class="home-nav__account" id="homeAccountLink" href="/login">Sign in</a>
         </div>
       </nav>
       <div class="home-hero__content">
-        <div class="home-kicker">New Luganda Hymnal</div>
-        <h1>Sing, read and carry the hymnal anywhere.</h1>
-        <p>Browse Luganda hymns with English references, searchable lyrics and playable MIDI. The community can also suggest precise corrections when a title or lyric line is wrong.</p>
+        <div class="home-kicker">Luganda hymnal · English references</div>
+        <h1>Find the hymn you need. Sing it. Help keep every word correct.</h1>
+        <p>Choose a hymn by number, browse every title, read Luganda and English lyrics, and play available MIDI accompaniment. Approved contributors can also propose precise corrections for review.</p>
         <div class="home-actions">
-          <a class="home-action home-action--gold" href="/src/menu.html">Open a hymn</a>
-          <a class="home-action" href="/src/index.html">Search the index</a>
+          <a class="home-action home-action--gold" href="/src/menu.html"><small>I know the number</small>Find a hymn</a>
+          <a class="home-action" href="/src/index.html"><small>I know the title</small>Browse all hymns</a>
         </div>
       </div>
     </header>
 
     <main class="home-main">
       <div data-donor-shoutout data-donor-mode="feature"></div>
-      <section class="home-grid" aria-label="Hymnal links">
-        <a class="home-card" href="/src/pages/abaana.html"><h2>Children's songs</h2><p>Open the separate children's collection.</p></a>
-        <a class="home-card" href="/feedback"><h2>Corrections & feedback</h2><p>Suggest a lyric edit or discuss a problem with the community.</p></a>
-        <a class="home-card" href="/download.html"><h2>Install the app</h2><p>Android download and web-app installation help.</p></a>
-        <a class="home-card" href="/books"><h2>Ebyokuyiga</h2><p>Study and reading resources.</p></a>
-        <a class="home-card" href="/src/pages/agree.html"><h2>Terms & privacy</h2><p>How the app and community features work.</p></a>
-        <a class="home-card" href="/adverts"><h2>Community projects</h2><p>See related services and announcements.</p></a>
+      <section class="home-purpose" aria-labelledby="homePurposeTitle">
+        <div class="home-section-heading">
+          <span>Choose your next step</span>
+          <h2 id="homePurposeTitle">What would you like to do?</h2>
+        </div>
+        <div class="home-grid" aria-label="Main hymnal actions">
+          <a class="home-card home-card--primary" href="/src/menu.html"><span class="home-card__icon" aria-hidden="true">♪</span><h2>Open an adult hymn</h2><p>Enter its number and go directly to the lyrics and music.</p></a>
+          <a class="home-card" href="/src/pages/abaana.html"><span class="home-card__icon" aria-hidden="true">♬</span><h2>Children's songs</h2><p>Browse the separate children's song collection.</p></a>
+          <a class="home-card" href="/feedback"><span class="home-card__icon" aria-hidden="true">✎</span><h2>Report or correct words</h2><p>Discuss a problem or submit an approved line-by-line correction.</p></a>
+          <a class="home-card" href="/dashboard"><span class="home-card__icon" aria-hidden="true">☺</span><h2>Your dashboard</h2><p>View your account, submissions, permissions and review work.</p></a>
+          <a class="home-card" href="/download.html"><span class="home-card__icon" aria-hidden="true">↓</span><h2>Install the app</h2><p>Get the Android app or add this website to your home screen.</p></a>
+          <a class="home-card home-card--support" href="/src/pages/mpagila.html"><span class="home-card__icon" aria-hidden="true">♡</span><h2>Support the hymnal</h2><p>See the project goal, recent supporters and donation options.</p></a>
+        </div>
       </section>
+      <nav class="home-more" aria-label="More resources">
+        <strong>More resources</strong>
+        <a href="/books">Ebyokuyiga</a>
+        <a href="/adverts">Community projects</a>
+        <a href="/src/pages/agree.html">Terms & privacy</a>
+      </nav>
       <details class="home-install">
         <summary>Install this website like an app</summary>
         <div class="home-install__actions">
@@ -104,6 +118,8 @@
     <div class="sdaL">
       <img src="sidelogo.png" alt="sda logo">
     </div>
+    <script src="js/auth.js" defer></script>
+    <script src="js/home-nav.js" defer></script>
     <script src="js/donor-thanks.js" defer></script>
     <script src="js/serv.js" defer></script>
     <!-- <script>
