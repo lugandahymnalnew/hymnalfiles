@@ -4,6 +4,9 @@
  * Public:
  *   GET  /api/donations/summary      goal, raised, percent, donor wall
  *   POST /api/donations/report       a donor says "I gave" (pending until approved)
+ *   POST /api/donations/nardopay/donate  create a Nardopay session for the donor
+ *   POST /api/donations/nardopay/confirm       confirm a Nardopay session (approved)
+ *   WEBHOOK /api/donations/nardopay/webhook  Nardopay calls this to confirm a payment
  *
  * Admin (JWT, approved admin):
  *   GET    /api/admin/donations            list (?status=pending|approved|rejected&page=)
