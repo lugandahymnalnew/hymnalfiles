@@ -107,8 +107,8 @@
                 <label>Amount<input name="amount" type="number" min="0" step="any" required></label>
                 <label>Currency<select name="currency"><option>UGX</option><option>USD</option><option>EUR</option><option>GBP</option></select></label>
                 <label>Method<select name="method">
-                    <option value="mtn">MTN MoMo</option><option value="airtel">Airtel Money</option><option value="paypal">PayPal</option>
-                    <option value="worldremit">World Remit</option><option value="bank">Bank (Stanbic)</option><option value="cash">Cash</option><option value="other">Other</option>
+                    <option value="other">Other</option>
+                    <option value="bank">Bank (Stanbic)</option><option value="worldremit">World Remit</option><option value="cash">Cash</option>
                 </select></label>
                 <label>Date<input name="donatedAt" type="date"></label>
                 <label>Reference / transaction ID<input name="reference" maxlength="80"></label>
@@ -203,10 +203,29 @@
                 amountCell.appendChild(document.createTextNode(' · no rate set'));
             }
             tr.appendChild(amountCell);
-            tr.appendChild(cell(d.method + (d.source === 'self' ? ' · self-reported' : '')));
+            // A gift paid through NardoPay carries the rail the donor used,
+            // so it is labelled with both: where it came from and how it was
+            // paid. A self-reported gift says so, because it still waits for
+            // an administrator.
+            var sourceNote = d.source === 'self' ? ' · self-reported'
+                : d.source === 'nardopay' ? ' · NardoPay'
+                : '';
+            tr.appendChild(cell(d.method + sourceNote));
             tr.appendChild(cell(d.reference || '–'));
             var st = document.createElement('td'); var pill = document.createElement('span');
-            pill.className = 'pill ' + d.status; pill.textContent = d.status; st.appendChild(pill); tr.appendChild(st);
+            pill.className = 'pill ' + d.status; pill.textContent = d.status; st.appendChild(pill);
+            // A payment NardoPay sent us that we could not match to a
+            // checkout, or whose amount did not agree with the checkout. The
+            // money was taken, so it is here to be checked against the
+            // NardoPay dashboard, and it says so.
+            if (d.needsReview) {
+                st.appendChild(document.createTextNode(' '));
+                var flag = document.createElement('span');
+                flag.className = 'pill rejected';
+                flag.textContent = 'check';
+                st.appendChild(flag);
+            }
+            tr.appendChild(st);
             var act = document.createElement('td'); act.className = 'actions';
             if (d.status !== 'approved') { act.appendChild(actionBtn('Approve', 'ok', function () { setStatus(d._id, 'approved'); })); }
             if (d.status !== 'rejected') { act.appendChild(actionBtn('Reject', 'ghost', function () { setStatus(d._id, 'rejected'); })); }

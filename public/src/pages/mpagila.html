@@ -42,39 +42,35 @@
         <h2>Payment options</h2>
         <p class="pay__intro">Pay whichever way is easiest for you. Every gift is optional, and every gift is confirmed against our payment records before it shows on the progress bar.</p>
 
-        <div class="pay">
-            <div class="pay__title">MTN Mobile Money</div>
-            <p class="pay__note">Send to <b>0789291098</b> (Rogers Kitamirike).</p>
-            <button class="btn btn--gold" onclick="ussd('*165*1*1*0789291098#')">Pay with MTN Money</button>
-            <p class="pay__fallback">If the button does not open, dial <b>*165#</b> and follow the steps below.</p>
-            <div class="steps-title">Follow these steps</div>
-            <ol class="steps">
-                <li>Dial <b>*165#</b>.</li>
-                <li>Select option 1 (Send Money).</li>
-                <li>Select <b>Mobile User</b>.</li>
-                <li>Enter number <b>0789291098</b> (Rogers Kitamirike).</li>
-                <li>Enter the amount you wish to give.</li>
-                <li>Enter your PIN.</li>
-            </ol>
-            <p class="pay__fee">The sending fee is taken from your MTN balance automatically, so we receive the full amount you type. It is <b>500 UGX</b> for 5,001 to 60,000 and <b>1,000 UGX</b> for 60,001 to 500,000. The smallest transfer MTN accepts is 500 UGX.</p>
-            <p class="pay__src">MTN Uganda published Mobile Money Tariffs, mtn.co.ug/tariffs/mobile-money-tariffs</p>
-        </div>
-
-        <div class="pay">
-            <div class="pay__title">Airtel Money</div>
-            <p class="pay__note">Send to <b>0757035774</b> (Rogers Kitamirike).</p>
-            <button class="btn btn--gold" onclick="ussd('*185*1*0757035774#')">Pay with Airtel Money</button>
-            <p class="pay__fallback">If the button does not open, dial <b>*185#</b> and follow the steps below.</p>
-            <div class="steps-title">Follow these steps</div>
-            <ol class="steps">
-                <li>Dial <b>*185#</b>.</li>
-                <li>Select option 1 (Send Money).</li>
-                <li>Enter number <b>0757035774</b> (Rogers Kitamirike).</li>
-                <li>Enter the amount you wish to give.</li>
-                <li>Enter your PIN.</li>
-            </ol>
-            <p class="pay__fee">The sending fee is taken from your Airtel Money balance automatically, so we receive the full amount you type. It is <b>500 UGX</b> for 5,001 to 60,000 and <b>1,000 UGX</b> for 60,001 to 500,000. The smallest transfer Airtel accepts is 500 UGX.</p>
-            <p class="pay__src">Airtel Uganda published transaction fees, airtel.co.ug/airtelmoney/transaction_fees</p>
+        <!-- NardoPay takes card and mobile money in one checkout, and the
+             gift is recorded by their signed confirmation, so it appears on
+             the progress bar without anyone checking a statement. The card
+             stays hidden until the server says the integration is set up. -->
+        <div class="pay" id="nardoCard" hidden>
+            <div class="pay__title">NardoPay <span class="pay__badge">card &amp; mobile money</span></div>
+            <p class="pay__note">Pay by card or mobile money on the NardoPay checkout. You choose your country and the method there, and you can name yourself if you want.</p>
+            <div class="nardo">
+                <label>How much are you giving?
+                    <input type="number" name="nardoAmount" id="nardoAmount" min="1" step="any" inputmode="decimal" placeholder="10000">
+                </label>
+                <label>Your name (optional)
+                    <input type="text" name="nardoName" id="nardoName" maxlength="60" autocomplete="name">
+                </label>
+                <label>Your email (we use it for your receipt)
+                    <input type="email" name="nardoEmail" id="nardoEmail" maxlength="120" autocomplete="email" placeholder="you@example.com">
+                </label>
+                <label>A short message (optional)
+                    <input type="text" name="nardoMessage" id="nardoMessage" maxlength="200">
+                </label>
+                <label class="check">
+                    <input type="checkbox" name="nardoShowName" id="nardoShowName">
+                    <span>You may show my name on the donor list. Otherwise I appear as &ldquo;Anonymous&rdquo;.</span>
+                </label>
+                <button class="btn btn--gold" type="button" id="nardoBtn">Give with NardoPay</button>
+                <div class="report__msg" id="nardoMsg" role="status"></div>
+            </div>
+            <p class="pay__fallback">If the checkout does not open, use the bank transfer below instead.</p>
+            <p class="pay__fee">NardoPay charges its own fee, which comes out of what we receive. You pay exactly the amount you enter, and you can tick &ldquo;cover transaction fees&rdquo; at checkout so we receive the full amount.</p>
         </div>
 
         <div class="pay">
@@ -89,19 +85,17 @@
 
         <div class="pay">
             <div class="pay__title">World Remit</div>
-            <p class="pay__note">Send money online from anywhere in the world to Uganda, to our mobile money numbers or to our bank account above.</p>
+            <p class="pay__note">Send money online from anywhere in the world to Uganda, to our bank account above.</p>
             <button class="btn" onclick="wave()">Open World Remit</button>
-            <p class="pay__fallback">If the button does not open, go to <b>worldremit.com</b>, choose Uganda and send to the number or account above.</p>
+            <p class="pay__fallback">If the button does not open, go to <b>worldremit.com</b>, choose Uganda and send to the account above.</p>
             <p class="pay__fee">World Remit charges its own fee, and the transfer takes a few days to arrive. We confirm it against their record once it reaches us.</p>
         </div>
+    </section>
 
-        <div class="pay">
-            <div class="pay__title">PayPal</div>
-            <p class="pay__note">Pay with a card, a PayPal balance, or PayPal. Choose any amount you like.</p>
-            <button class="btn" onclick="paypal()">Donate with PayPal</button>
-            <p class="pay__fallback">If the button does not open, go to <b>paypal.me/newlugandahymnal</b> and pay any amount you choose.</p>
-            <p class="pay__fee">PayPal charges its own fee, which for a card payment can come out of the amount you send. We confirm the gift against the PayPal record.</p>
-        </div>
+    <section class="card thanks" id="thanksCard" hidden>
+        <h2>Thank you</h2>
+        <p id="thanksMsg">Your gift is being confirmed. It will show on the progress bar as soon as NardoPay confirms the payment.</p>
+        <p class="lug">Webale nyo. Giftu y'akoleza mu kifo kwa NardoPay, nga okujjaayo ku nsi oku.</p>
     </section>
 
     <section class="card report">
@@ -121,11 +115,8 @@
             </div>
             <label>How did you send it?
                 <select name="method">
-                    <option value="mtn">MTN Mobile Money</option>
-                    <option value="airtel">Airtel Money</option>
                     <option value="bank">Bank transfer (Stanbic)</option>
                     <option value="worldremit">World Remit</option>
-                    <option value="paypal">PayPal</option>
                     <option value="other">Other</option>
                 </select>
             </label>
@@ -297,6 +288,163 @@
             });
     }
     loadSummary();
+
+    /* ---- NardoPay ----
+       The card and the mobile money options live in one hosted checkout, and
+       the gift is confirmed by NardoPay's own signed callback, so it reaches
+       the progress bar without anyone checking a statement.
+
+       The card stays hidden until the server says the integration is set up,
+       so a deployment without a key never shows a button that cannot work. */
+    var nardoState = { enabled: false, currency: 'UGX', reference: null };
+
+    function nardoClientId() {
+        /* The same id is reused when the donor taps the button twice, so a
+           double tap cannot produce two gifts. It is kept in the session
+           storage only, so it never leaves the phone. */
+        try {
+            var key = 'nardoDonationId';
+            var found = window.sessionStorage.getItem(key);
+            if (!found) {
+                found = 'n-' + Date.now() + '-' + Math.floor(Math.random() * 1e9);
+                window.sessionStorage.setItem(key, found);
+            }
+            return found;
+        } catch (e) {
+            return 'n-' + Date.now();
+        }
+    }
+
+    function loadNardoConfig() {
+        return fetch('/api/donations/nardopay/config')
+            .then(function (r) { return r.json(); })
+            .then(function (j) {
+                if (!j || !j.success) { throw new Error('bad response'); }
+                var cfg = j.data || {};
+                nardoState.enabled = cfg.enabled === true;
+                nardoState.currency = cfg.currency || 'UGX';
+                $('nardoCard').hidden = !nardoState.enabled;
+                if (nardoState.enabled) {
+                    $('nardoAmount').placeholder = '10000';
+                }
+                return cfg;
+            })
+            .catch(function () {
+                /* No NardoPay on this deployment. The other rails stay. */
+                $('nardoCard').hidden = true;
+            });
+    }
+    loadNardoConfig();
+
+    function startNardoPay() {
+        var msg = $('nardoMsg'), btn = $('nardoBtn');
+        var amount = Number($('nardoAmount').value);
+        var email = $('nardoEmail').value.trim();
+        var name = $('nardoName').value.trim();
+        var message = $('nardoMessage').value.trim();
+        var showName = $('nardoShowName').checked;
+
+        if (!(amount > 0)) {
+            msg.className = 'report__msg err';
+            msg.textContent = 'Please enter the amount you want to give.';
+            return;
+        }
+        if (!email || email.indexOf('@') === -1) {
+            msg.className = 'report__msg err';
+            msg.textContent = 'Please enter your email address so we can send your receipt.';
+            return;
+        }
+
+        btn.disabled = true;
+        msg.className = 'report__msg';
+        msg.textContent = 'Opening the secure checkout…';
+
+        fetch('/api/donations/nardopay/donate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                amount: amount,
+                currency: nardoState.currency,
+                email: email,
+                name: name,
+                message: message,
+                showName: showName,
+                clientId: nardoClientId()
+            })
+        })
+            .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+            .then(function (res) {
+                if (!res.ok || !res.j.success) {
+                    msg.className = 'report__msg err';
+                    msg.textContent = (res.j && res.j.message) || 'We could not open the checkout. Please try again.';
+                    btn.disabled = false;
+                    return;
+                }
+                var session = res.j.data || {};
+                nardoState.reference = session.reference || null;
+                /* The checkout opens in a new tab, so the donor keeps this page
+                   and can come back to it. */
+                var win = window.open(session.url, '_blank');
+                if (!win) {
+                    /* The browser blocked the popup. The address is shown
+                       instead, so the donor is not left with nothing to do. */
+                    msg.className = 'report__msg err';
+                    msg.textContent = 'Your browser blocked the new tab. Open this page to pay: ' + session.url;
+                } else {
+                    msg.className = 'report__msg ok';
+                    msg.textContent = 'The checkout is open in a new tab. Complete the payment there, then come back to this page.';
+                }
+                btn.disabled = false;
+            })
+            .catch(function () {
+                msg.className = 'report__msg err';
+                msg.textContent = 'Could not reach the checkout right now. Please try again.';
+                btn.disabled = false;
+            });
+    }
+    $('nardoBtn').addEventListener('click', startNardoPay);
+
+    /* ---- back from the checkout ----
+       The donor returns with ?thanks=1. The webhook records the gift, and
+       this asks the server what it knows, so the page can say plainly whether
+       the gift is already on the progress bar or is still being confirmed. */
+    function checkThanks() {
+        var params = {};
+        try {
+            var raw = window.location.search.substring(1);
+            raw.split('&').forEach(function (pair) {
+                var bits = pair.split('=');
+                if (bits[0]) { params[decodeURIComponent(bits[0])] = decodeURIComponent(bits[1] || ''); }
+            });
+        } catch (e) { return; }
+        if (params['thanks'] !== '1' && params['nardo'] !== 'paid') { return; }
+
+        var card = $('thanksCard');
+        var msg = $('thanksMsg');
+        card.hidden = false;
+        msg.textContent = 'Your gift is being confirmed. It will show on the progress bar as soon as NardoPay confirms the payment.';
+
+        var reference = params['ref'] || nardoState.reference;
+        if (!reference) { return; }
+
+        fetch('/api/donations/nardopay/confirm', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reference: reference })
+        })
+            .then(function (r) { return r.json(); })
+            .then(function (j) {
+                if (!j || !j.success || !j.data) { return; }
+                if (j.data.recorded) {
+                    msg.textContent = 'Your gift is recorded and it is on the progress bar. Thank you.';
+                } else {
+                    msg.textContent = 'We have your payment and it is being confirmed. It will show on the progress bar in a moment. Thank you.';
+                }
+                loadSummary();
+            })
+            .catch(function () { /* the message above already says what is happening */ });
+    }
+    checkThanks();
 
     /* ---- "I have donated" ---- */
     var form = $('reportForm');

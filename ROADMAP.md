@@ -1,8 +1,8 @@
 # ROADMAP — Ennyimba Za Kristo donation experience
 
-Status: **phases 1–3 BUILT**, phases 4–7 designed, NOT BUILT — awaiting
+Status: **phases 1–3 and 8–9 BUILT**, phases 4–7 designed, NOT BUILT — awaiting
 phase-by-phase approval.
-Prepared: 28 October 2026.
+Prepared: 28 October 2026. Phases 8 and 9 added 9 December 2026.
 Design source: the five UI skills in `.minimax/skills/` and `~/.minimax/skills/`
 (see `docs/ui-skill-set.md`). Findings source: a with-skill vs no-skill
 evaluation run against the live application on 28 October 2026.
@@ -100,7 +100,8 @@ against the skills' content rules.
   carries the exact destination, the button, what to do when the button does
   not open, the fee, and how the gift gets confirmed. MTN and Airtel also
   carry the operator's real menu as numbered steps with the code at every
-  step.
+  step. **Superseded by Phase 9:** three of these cards are off the site, and
+  the two that carried the operator menus are gone with them.
 - **Published tariffs**, taken from MTN Uganda's Mobile Money Tariffs and
   Airtel Uganda's transaction fees, with the source named on the card: 100
   UGX up to 5,000, 500 UGX to 60,000, 1,000 UGX to 500,000, and the fee taken
@@ -342,6 +343,99 @@ database.
 
 ---
 
+## Phase 8 — NardoPay checkout
+
+**Status: BUILT — 9 December 2026, verified against the live NardoPay API**
+**Effort: medium · Risk: medium — this one takes money**
+
+Card and mobile money in one hosted checkout, and a gift that is confirmed by
+NardoPay's own signed callback instead of by an administrator.
+
+| # | Change | Where | Why |
+| --- | --- | --- | --- |
+| 8.1 | A NardoPay client | `modules/nardopay.js` | One place that knows the endpoint, the API key, the signature scheme and the event shape. The key never leaves the server. |
+| 8.2 | The webhook reads the raw body | `routes/donationRoute.js` | NardoPay signs the exact bytes it sent. Parsing the JSON and re-serialising it changes those bytes, and the signature then never matches. |
+| 8.3 | A session per checkout | `modules/donationDb.js` | The donor's own id travels in the link's metadata and comes back on the event, which is how the gift is attached to the right donor. |
+| 8.4 | The signed event is the confirmation | `modules/donationDb.js` | A gift paid through NardoPay is created already approved. It does not wait in the admin queue. |
+| 8.5 | The event is checked against our own record | `modules/donationDb.js` | The amount and the currency must be the ones the donor was given. |
+| 8.6 | A payment we cannot match is not lost | `modules/donationDb.js` | The money was taken, so it is written down as a gift waiting for review, flagged in the admin console. |
+| 8.7 | One gift per transaction | `modules/donationDb.js` | NardoPay retries a failed delivery up to four times, so the same event can arrive more than once. The transaction id is the durable key. |
+| 8.8 | The donate page offers the checkout | `public/src/pages/mpagila.html` | The card stays hidden until the server says the integration is set up, so a deployment without a key never shows a button that cannot work. |
+
+**What was built (9 December 2026):**
+
+- **`modules/nardopay.js`** creates a donation link and a checkout session,
+  reads a session back, verifies the webhook signature with a constant-time
+  comparison, and parses the event into a fixed shape. It is the only file
+  that knows the NardoPay endpoint.
+- **The webhook** (`POST /api/donations/nardopay/webhook`) reads the raw body,
+  checks `X-NardoPay-Signature` before the body is parsed, and answers 401 to
+  anything unsigned. It is not opened to CORS, because it is called by
+  NardoPay's own servers and not by a browser.
+- **The ledger** gained a `nardoSessions` collection and three functions:
+  `createNardopaySession`, `confirmNardopaySession` and
+  `handleNardopayWebhook`. A session that is opened and then abandoned leaves
+  no gift behind, which is right: a donor who never paid has given nothing.
+- **The donate page** has a NardoPay card with the amount, the name, the
+  email and the name opt-in, and a thank-you card that reads the state of the
+  gift when the donor comes back. The CSS stays Tier A, so the page still
+  renders inside the app WebView.
+- **The admin console** labels a NardoPay gift as such, and marks a gift that
+  needs checking with a "check" badge.
+
+**Verification:** a money-path test (`npm run test:nardopay`) covers the
+signature, the matched gift, the repeat, the failed payment, the unmatched
+payment, the wrong amount and the wrong currency, against a mocked database
+and a mocked NardoPay API. The live API was exercised separately: a donation
+link and a checkout session were created on the real account and read back,
+and a signed event moved the progress total by exactly the amount it should
+have. The `donations` and `nardoSessions` collections were left as they were
+found.
+
+**Still open:** the NardoPay account currency is UGX, so a gift paid there is
+valued against the USD goal at the stored rate, like every other gift. The
+Free plan carries an 8.5% withdrawal fee, which comes out of what the
+project receives.
+
+**Out of scope:** the admin console rebuild (Phase 5), the donor privacy work
+(Phase 4), and the ungated donation links, which still need deleting in the
+NardoPay dashboard by hand because the API has no delete endpoint.
+
+---
+
+## Phase 9 — Drop the direct mobile money and PayPal rails
+
+**Status: BUILT — 9 December 2026, verified**
+**Effort: small · Risk: low — nothing already given is affected**
+
+The project now takes money through NardoPay, a bank transfer and World Remit
+only. The MTN and Airtel direct rails and the PayPal link were removed from
+the donate page.
+
+| # | Change | Where | Why |
+| --- | --- | --- | --- |
+| 9.1 | The payment section is three cards | `public/src/pages/mpagila.html` | NardoPay first, because it is the rail that confirms itself, then the bank transfer, then World Remit. |
+| 9.2 | The report form offers only the open rails | `public/src/pages/mpagila.html` | The "I have donated" dropdown listed MTN, Airtel and PayPal, which no longer exist. |
+| 9.3 | The USSD and PayPal helpers are gone | `public/js/share.js` | `ussd()` and `paypal()` were only called by the cards that were removed. `wave()` stays, because World Remit stays. |
+| 9.4 | The ledger's vocabulary is unchanged | `modules/donationDb.js` | Nine gifts are already recorded against MTN and Airtel. A value that is not in the list would be rewritten to "other" the next time the record was touched, so the old rails stay in `METHODS` and only the rails on offer change. |
+| 9.5 | The admin form offers only the open rails | `views/donations-admin.ejs` | Same reason: an administrator recording a gift by hand should only pick a rail that is still open. |
+| 9.6 | The unused step-list styles are gone | `public/style/stylepay.css` | The "Follow these steps" blocks were the MTN and Airtel menus. |
+| 9.7 | The service worker cache was bumped | `public/service-worker.js` | The donate page, its stylesheet and `share.js` are all precached and served first, so a returning visitor would otherwise keep the old page. |
+
+**Verification:** the served page carries exactly three payment cards and no
+trace of MTN, Airtel, PayPal or the two phone numbers. The report dropdown
+offers bank, World Remit and other. `ussd()` and `paypal()` are no longer
+defined; `wave()`, `copyDetails()` and `open_link()` are, and the copy button
+still works. The nine gifts already recorded against MTN and Airtel still
+read back as MTN and Airtel. The console is clean and the page does not
+overflow at any width. The three test suites pass.
+
+**Note:** the phone numbers `0789291098` and `0757035774` are no longer
+published on the site. If money still arrives through them, it has to be
+reported by hand, so those transfers are no longer counted automatically.
+
+---
+
 ## Ordering rationale
 
 Phases 1 and 2 come first because they are the donation path itself, and
@@ -357,13 +451,25 @@ and its money-path test should also be run at the end of Phase 1.
 1. The Airtel dial string was corrected to `*185*1*0757035774#` on 28 October
    2026, following Airtel Uganda's published flow. Someone with an Airtel
    Uganda line should still run it once on a live SIM and confirm it reaches
-   the number-entry step before the next release.
+   the number-entry step before the next release. **Closed by Phase 9:** the
+   Airtel rail is off the site, so the live-SIM test no longer matters.
 2. The UGX rate now has a source (mid-market, 28 October 2026) and is
    snapshotted per gift. It still wants a monthly look, and the settings
    screen records when it was last reviewed.
 3. The two MTN and Airtel numbers are personal numbers, not merchant
    accounts. The reconciliation and deactivation risk follows from that, and
-   the roadmap does not change it.
+   the roadmap does not change it. **Partly closed by Phase 9:** neither
+   number is published on the site any more, so they are no longer a
+   reconciliation risk, but the money already sent to them still needs
+   reconciling by hand.
+4. The NardoPay account is a live account on the Free plan. A link is created
+   per gift, and the API has no delete endpoint, so the donation links made
+   during the build and the test runs are still in the dashboard and need
+   deleting by hand. The Free plan also carries an 8.5% withdrawal fee.
+5. NardoPay charges in the account currency, which is UGX. A donor in another
+   country may pay in their own currency at checkout, and the amount that
+   reaches the account is what the ledger records. It wants one live gift
+   from outside Uganda before the currency handling is trusted.
 
 ---
 

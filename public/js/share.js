@@ -128,7 +128,7 @@ function share(){
 // The player markup is only used on the hymn pages, where swipe.js defines
 // "pages" and "Npg" and is loaded before this file. On the donate page neither
 // exists, so this must not throw: an error here would stop the rest of this
-// file from running, which is where ussd(), wave() and paypal() live.
+// file from running, which is where wave() lives.
 var player1 = (typeof pages === 'undefined' || typeof Npg === 'undefined') ? '' : `<section id="section3">
 <!-- <h2>Custom player and visualizer style</h2> -->
 <midi-player
@@ -155,20 +155,6 @@ function player1Update(){
   return player1
 }
 
-function ussd(num){
-    // The '#' terminator is encoded only where the platform needs it: iOS
-    // rejects a raw '#' inside a tel: href, while Android accepts one.
-    // A plain anchor is used rather than window.open, which popup blockers
-    // stop and which opens a blank tab on most phones.
-    var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-              (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    var code = ios ? String(num).replace(/#/g, '%23') : String(num);
-    var link = document.createElement('a');
-    link.href = 'tel:' + code;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-}
 function open_link(link){
     var newTab = window.open(link, '_blank');
     // A blocked popup leaves newTab null, and calling focus() on it throws.
@@ -205,10 +191,6 @@ function wave(){
   // pre-loaded every visitor with a $100 gift and locked the USD to UGX
   // corridor, which excluded donors paying from another country.
   open_link("https://www.worldremit.com/en");
-}
-function paypal(){
-	// trying("B4A.CallSub('Open_web', true, 'https://paypal.me/newlugandahymnal?country.x=en_US')")
-  open_link('https://paypal.me/newlugandahymnal?country.x=en_US');
 }
 
 function sEC(rec, sub, bod) {

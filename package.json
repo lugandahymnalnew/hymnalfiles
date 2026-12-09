@@ -12,7 +12,8 @@
     "parse-songs": "node scripts/parse-songs-to-sqlite.js",
     "generate-bible-db": "node scripts/generate-bible-db.js",
     "test:song-edits": "node scripts/test-song-edits.js",
-    "test:donations": "node scripts/test-donation-money-path.js"
+    "test:donations": "node scripts/test-donation-money-path.js",
+    "test:nardopay": "node scripts/test-nardopay.js"
   },
   "repository": {
     "type": "git",

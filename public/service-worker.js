@@ -56,7 +56,11 @@ const ki = [
 // The cache name is the version of the cached files. When it changes, the
 // old cache is dropped, so a new version of the site is not served from the
 // copy the browser kept from last time.
-const CACHE_NAME = 'my-website-cache-v11';
+//
+// v12: the donate page, its stylesheet and share.js all changed, and the
+// cache is served first, so a returning visitor would otherwise keep the old
+// payment options.
+const CACHE_NAME = 'my-website-cache-v12';
 const urlsToCache = ki;
 
 // Files that decide who is signed in. These are fetched from the network

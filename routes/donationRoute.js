@@ -4,9 +4,11 @@
  * Public:
  *   GET  /api/donations/summary      goal, raised, percent, donor wall
  *   POST /api/donations/report       a donor says "I gave" (pending until approved)
- *   POST /api/donations/nardopay/donate  create a Nardopay session for the donor
- *   POST /api/donations/nardopay/confirm       confirm a Nardopay session (approved)
- *   WEBHOOK /api/donations/nardopay/webhook  Nardopay calls this to confirm a payment
+ *   GET  /api/donations/nardopay/config   whether NardoPay is available
+ *   POST /api/donations/nardopay/donate   create a NardoPay checkout for a donor
+ *   POST /api/donations/nardopay/confirm  the donor's own status check
+ *   WEBHOOK /api/donations/nardopay/webhook  NardoPay calls this to confirm a payment
+ *    
  *
  * Admin (JWT, approved admin):
  *   GET    /api/admin/donations            list (?status=pending|approved|rejected&page=)
@@ -22,6 +24,7 @@
 const express = require('express');
 const cors = require('cors');
 const donationDb = require('../modules/donationDb');
+const nardopay = require('../modules/nardopay');
 const auth = require('../middleWares/auth');
 const { PERMISSIONS } = require('../modules/roleAccess');
 
@@ -30,11 +33,32 @@ const donationRoute = express.Router();
 // touches the body of anyone else's requests.
 const jsonBody = express.json({ limit: '20kb' });
 
+// The webhook needs the request body as bytes, because NardoPay signs the
+// exact bytes it sent. Parsing the JSON first and re-serialising it can
+// change those bytes, and the signature then no longer matches. So this one
+// route reads the raw body, and the signature is checked before the body is
+// parsed.
+//
+// The type is "*/*" rather than "application/json" on purpose: the signature
+// covers whatever bytes arrived, so the body must be captured whatever the
+// content type says. A body that is not JSON is simply rejected later, when
+// it fails to parse.
+const rawJsonBody = express.raw({ type: () => true, limit: '100kb' });
+
 // The Android app loads its pages from file:///android_asset, so its requests
 // arrive with a null origin. Only the two public donor endpoints are opened to
 // it; the admin endpoints stay same-origin.
 const publicCors = cors({ origin: '*', methods: ['GET', 'POST', 'OPTIONS'], allowedHeaders: ['Content-Type'] });
-donationRoute.options('/donations/*', publicCors);
+
+// The preflight is opened for the donor endpoints only. The webhook is not
+// one of them: it is called by NardoPay's own servers, so a browser has no
+// business reaching it, and a preflight that answered for it would invite
+// one.
+donationRoute.options('/donations/summary', publicCors);
+donationRoute.options('/donations/report', publicCors);
+donationRoute.options('/donations/nardopay/config', publicCors);
+donationRoute.options('/donations/nardopay/donate', publicCors);
+donationRoute.options('/donations/nardopay/confirm', publicCors);
 
 // --- tiny in-memory throttle for the public "I donated" form ---------------
 // A gift is never dropped because of this: the donor has already paid, and a
@@ -169,6 +193,77 @@ donationRoute.delete('/admin/donations/:id', adminOnly, async (req, res) => {
     try {
         await donationDb.deleteDonation(req.params.id);
         res.json({ success: true, summary: await donationDb.getSummary() });
+    } catch (error) {
+        res.status(400).json({ success: false, message: error.message });
+    }
+});
+
+donationRoute.get('/donations/nardopay/config', publicCors, (_req, res) => {
+    // The donate page asks this before it offers NardoPay, so a deployment
+    // without a key shows the other rails rather than a button that cannot
+    // work. The currency is the account currency, because that is what
+    // NardoPay charges in whatever the donor chooses at checkout.
+    res.json({
+        success: true,
+        data: {
+            enabled: nardopay.isConfigured(),
+            currency: nardopay.accountCurrency()
+        }
+    });
+});
+
+donationRoute.post('/donations/nardopay/donate', publicCors, jsonBody, async (req, res) => {
+    try {
+        if (!nardopay.isConfigured()) {
+            return res.status(503).json({
+                success: false,
+                message: 'NardoPay is not available on this server at the moment.'
+            });
+        }
+        const session = await donationDb.createNardopaySession(req.body || {});
+        res.json({ success: true, data: session });
+    } catch (error) {
+        res.status(400).json({ success: false, message: error.message });
+    }
+});
+
+donationRoute.post('/donations/nardopay/confirm', publicCors, jsonBody, async (req, res) => {
+    try {
+        const confirmed = await donationDb.confirmNardopaySession(req.body || {});
+        if (!confirmed) {
+            return res.status(404).json({ success: false, message: 'That payment was not found.' });
+        }
+        res.json({ success: true, data: confirmed });
+    } catch (error) {
+        res.status(400).json({ success: false, message: error.message });
+    }
+});
+
+// The webhook is called by NardoPay's own servers, not by a browser, so it
+// is not opened to CORS. The signature check is what makes it safe: a
+// request without a valid signature changes nothing.
+donationRoute.post('/donations/nardopay/webhook', rawJsonBody, async (req, res) => {
+    const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.from('');
+    const signature = req.get('X-NardoPay-Signature') || '';
+
+    if (!nardopay.verifyWebhookSignature(raw, signature)) {
+        // 401 stops NardoPay's delivery worker from treating this as success,
+        // and it tells the operator that a request arrived unverified.
+        return res.status(401).json({ success: false, message: 'Invalid signature' });
+    }
+
+    // The body is parsed only now, after the bytes have been verified.
+    const event = nardopay.parseWebhookEvent(raw);
+    if (!event) {
+        return res.status(400).json({ success: false, message: 'The webhook body could not be read' });
+    }
+
+    try {
+        const result = await donationDb.handleNardopayWebhook(event);
+        // 200 for everything the handler understood, including a repeat of an
+        // event that was already recorded: a retry must not look like a
+        // failure, or NardoPay would keep delivering it.
+        res.json({ success: true, data: result });
     } catch (error) {
         res.status(400).json({ success: false, message: error.message });
     }

@@ -61,10 +61,6 @@ body {
 .verse { font-style: italic; color: #33413f; }
 .ref { display: block; margin-top: 4px; font-style: normal; font-weight: 700; color: #0b5b55; }
 
-ul.list, ol.steps { margin: 6px 0 4px 22px; }
-ul.list li, ol.steps li { margin-bottom: 6px; }
-ul.list.lug { padding-left: 30px; margin-left: 0; }
-
 /* ---------- payment options ---------- */
 .pay {
     margin-top: 12px;
@@ -115,8 +111,53 @@ ul.list.lug { padding-left: 30px; margin-left: 0; }
 .btn--gold { color: #2b1c00; background: #daa520; }
 .btn--gold:active { background: #c4931a; }
 
-.steps-title { margin-top: 12px; font-size: 14px; font-weight: 700; color: #0b5b55; }
-ol.steps { font-size: 14px; color: #33413f; }
+/* ---------- NardoPay checkout ----------
+   The card and the mobile money options share one hosted checkout. The
+   fields are the donor's own, so they read like the report form above. */
+.pay__badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    vertical-align: middle;
+    color: #2b1c00;
+    background: #daa520;
+}
+.nardo { margin-top: 10px; }
+.nardo label {
+    display: block;
+    margin-top: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0b5b55;
+}
+.nardo input[type="text"], .nardo input[type="number"], .nardo input[type="email"] {
+    width: 100%;
+    margin-top: 4px;
+    padding: 11px 12px;
+    font: inherit;
+    color: #1c2b2a;
+    background: #fff;
+    border: 1px solid #c5d6d3;
+    border-radius: 9px;
+    -webkit-user-select: text;
+    user-select: text;
+}
+.nardo .check {
+    display: flex;
+    align-items: flex-start;
+    margin-top: 12px;
+    font-weight: 500;
+    color: #33413f;
+    font-size: 14px;
+}
+.nardo .check input { margin: 4px 8px 0 0; }
+
+/* ---------- the thank-you card ---------- */
+.thanks { border: 2px solid #daa520; }
+.thanks h2 { color: #0b5b55; }
 
 /* ---------- footer ---------- */
 .foot {
