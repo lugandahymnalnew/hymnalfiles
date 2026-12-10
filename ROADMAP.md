@@ -1,8 +1,9 @@
 # ROADMAP — Ennyimba Za Kristo donation experience
 
-Status: **phases 1–3 and 8–9 BUILT**, phases 4–7 designed, NOT BUILT — awaiting
+Status: **phases 1–3 and 8–10 BUILT**, phases 4–7 designed, NOT BUILT — awaiting
 phase-by-phase approval.
-Prepared: 28 October 2026. Phases 8 and 9 added 9 December 2026.
+Prepared: 28 October 2026. Phases 8 and 9 added 9 December 2026, phase 10 on
+10 December 2026.
 Design source: the five UI skills in `.minimax/skills/` and `~/.minimax/skills/`
 (see `docs/ui-skill-set.md`). Findings source: a with-skill vs no-skill
 evaluation run against the live application on 28 October 2026.
@@ -433,6 +434,43 @@ overflow at any width. The three test suites pass.
 **Note:** the phone numbers `0789291098` and `0757035774` are no longer
 published on the site. If money still arrives through them, it has to be
 reported by hand, so those transfers are no longer counted automatically.
+
+---
+
+## Phase 10 — Approve NardoPay gifts automatically
+
+**Status: BUILT — 10 December 2026, verified**
+**Effort: small · Risk: low — the signature is still the gate**
+
+A gift paid through NardoPay is confirmed by NardoPay's own signed event, so
+it is approved when the event arrives. Every case is approved now; none of
+them waits for an administrator.
+
+| # | Change | Where | Why |
+| --- | --- | --- | --- |
+| 10.1 | A payment less than the checkout is approved | `modules/donationDb.js` | NardoPay charges its fee out of what the organisation receives, so a donor who enters 500 UGX can leave 422 UGX on the project. That is the same gift with the fee taken out, and it is credited at what was paid. |
+| 10.2 | A payment in another currency is approved | `modules/donationDb.js` | A donor who chose a country whose currency is not the account currency pays in their own currency. The gift is credited in the currency it was paid in, which is what the ledger converts. |
+| 10.3 | A payment we cannot match is approved | `modules/donationDb.js` | The signature has already been checked, so NardoPay is telling us that money was taken. There is no session to compare the amount against, so the amount on the event is credited, and the gift is flagged for a glance because it has no donor name. |
+| 10.4 | More than the checkout is approved, and flagged | `modules/donationDb.js` | The money was still taken. It is credited at what was paid and marked for the administrator, because a larger sum than the donor was asked for is worth a look. |
+| 10.5 | A second gift from the same donor is recorded | `modules/donationDb.js` | The client id is the donor's browser id and it is the same for every gift they give. Using it to deduplicate swallowed the second gift, so the money vanished from the ledger. The transaction id is the key for NardoPay gifts. |
+
+**What was built (10 December 2026):**
+
+- The `clientId` deduplication now applies only to the "I have donated"
+  report, where it exists to stop a retried report being counted twice. A
+  NardoPay gift passes `dedupeByClientId: false`, so a donor who gives twice
+  has both gifts on the ledger.
+- The one gift already paid through NardoPay (422 UGX against a 500 UGX
+  checkout) was holding a "needs checking" note on an approved gift. The
+  note was cleared and the message rewritten, because it is no longer a
+  question.
+
+**Verification:** the money-path test covers the fee case, the other-currency
+case, the unmatched case, the overpayment case and a second gift from the
+same donor, and asserts that every NardoPay gift on the ledger is approved.
+The live server was exercised with a signed event for a payment less than
+its checkout, and with one for a payment with no session: both were recorded
+and approved at once. The three test suites pass.
 
 ---
 

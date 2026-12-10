@@ -285,7 +285,14 @@ function normalizeDonation(input, { source, approved, adminName }, settings) {
 
 async function addDonation(input, options) {
     const clientId = cleanText(input.clientId, 64);
-    if (clientId) {
+    // The client id is the donor's own id, and it is used to stop a report
+    // that was retried after a dropped connection from being counted twice.
+    //
+    // It is deliberately not used to deduplicate a NardoPay gift. There the
+    // donor's browser id is reused for every gift they give, so a second gift
+    // would be swallowed by the first. The transaction id is the key for
+    // those, and it is checked before the gift is written.
+    if (clientId && options.dedupeByClientId !== false) {
         const dup = await db.readRow({ clientId }, DB_NAME, DONATIONS);
         if (dup && dup.found) { return dup.listing; }
     }
@@ -545,59 +552,102 @@ async function handleNardopayWebhook(event) {
     // reference is the fallback for a link made outside this flow.
     const session = await findSession(metadataReference || reference);
 
-    // A payment we have no record of is not credited straight away.
+    // A payment we have no session for is still a real gift.
     //
-    // The amount on the event is the amount the donor paid, but without a
-    // session there is nothing to compare it against, so there is no way to
-    // tell a real gift from a stray event for a link made outside this flow.
-    // NardoPay's own guide says to match the event to a server-side record
-    // before fulfilling it.
-    //
-    // The payment is still written down, as a gift waiting for review. The
-    // money has been taken, so it must not be lost; but it does not count
-    // toward the goal until an administrator has looked at it against the
-    // NardoPay dashboard.
+    // The signature on the event has already been checked, so NardoPay is
+    // telling us that money was taken. There is no session to compare the
+    // amount against, so the amount on the event is the amount that is
+    // credited. The gift is approved like any other, because it was paid for
+    // and verified; it is only marked for the administrator because there is
+    // no donor name and no message to attach to it.
     if (!session) {
-        const pending = await addDonation({
+        const gift = await addDonation({
             amount,
             currency: event.currency || 'UGX',
             name: event.payerName,
-            message: 'Paid through NardoPay. No checkout session was found for this payment, so it needs checking against the NardoPay dashboard.',
+            message: 'Paid through NardoPay.',
             showName: false,
             method: 'other',
             reference: transactionId || reference,
             clientId: `nardo-unmatched-${transactionId || reference}`
         }, {
             source: 'nardopay',
-            approved: false
+            approved: true,
+            dedupeByClientId: false,
+            adminName: 'NardoPay'
         });
-        await db.updateRow({ _id: pending._id }, { nardoTransactionId: transactionId, needsReview: true }, DB_NAME, DONATIONS);
-        pending.nardoTransactionId = transactionId;
-        return { status: 'unmatched', reason: 'No matching donation session', donation: pending };
+        await db.updateRow({ _id: gift._id }, { nardoTransactionId: transactionId, needsReview: true }, DB_NAME, DONATIONS);
+        gift.nardoTransactionId = transactionId;
+        return { status: 'unmatched', reason: 'No matching donation session', donation: gift };
     }
 
-    // The amount and the currency must be the ones the donor was given. If
-    // they differ, something changed between the checkout and the payment, and
-    // the gift waits for an administrator rather than being credited at a
-    // figure nobody agreed to.
-    if (Math.abs(session.amount - amount) > 0.01
-        || (session.currency && event.currency && session.currency !== event.currency)) {
-        const pending = await addDonation({
+    // The currency may differ from the checkout, and that is a real gift too.
+    //
+    // A donor who chose a country whose currency is not the account currency
+    // pays in their own currency, and the event carries that currency. The
+    // gift is credited in the currency it was paid in, which is what the
+    // ledger converts against the goal.
+    if (session.currency && event.currency && session.currency !== event.currency) {
+        const gift = await addDonation({
+            amount,
+            currency: event.currency,
+            name: session.name,
+            message: session.message,
+            showName: session.showName === true,
+            method: METHODS.indexOf(session.method) !== -1 ? session.method : 'other',
+            reference: transactionId || reference,
+            clientId: session.clientId || undefined
+        }, {
+            source: 'nardopay',
+            approved: true,
+            dedupeByClientId: false,
+            adminName: 'NardoPay'
+        });
+        await db.updateRow({ _id: gift._id }, { nardoTransactionId: transactionId, nardoReference: reference }, DB_NAME, DONATIONS);
+        gift.nardoTransactionId = transactionId;
+        await markSession(metadataReference || reference, {
+            status: 'paid',
+            transactionId,
+            paidAt: new Date()
+        });
+        return { status: 'recorded', reason: 'Paid in a different currency to the checkout', donation: gift };
+    }
+
+    // The amount may be lower than the checkout, and that is normal.
+    //
+    // NardoPay charges its own fee out of what the organisation receives, so
+    // a donor who enters 500 UGX can leave 422 UGX on the project. A gift of
+    // 422 for a 500 checkout is the same gift with the fee taken out of it,
+    // and it is credited as what was actually paid.
+    //
+    // A payment *higher* than the checkout is unusual, but the money was
+    // still taken and the signature still proves it. The gift is credited at
+    // what was paid, and it is marked for the administrator because a larger
+    // sum than the donor was asked for is worth a glance.
+    if (amount > session.amount + 0.01) {
+        const gift = await addDonation({
             amount,
             currency: session.currency || event.currency || 'UGX',
             name: session.name,
-            message: `Paid through NardoPay. The checkout was for ${session.amount} ${session.currency}, so this needs checking.`,
-            showName: false,
+            message: `Paid through NardoPay. The checkout was for ${session.amount} ${session.currency}, and ${amount} ${session.currency} was paid.`,
+            showName: session.showName === true,
             method: METHODS.indexOf(session.method) !== -1 ? session.method : 'other',
             reference: transactionId || reference,
-            clientId: `nardo-mismatch-${transactionId || reference}`
+            clientId: session.clientId || undefined
         }, {
             source: 'nardopay',
-            approved: false
+            approved: true,
+            dedupeByClientId: false,
+            adminName: 'NardoPay'
         });
-        await db.updateRow({ _id: pending._id }, { nardoTransactionId: transactionId, needsReview: true }, DB_NAME, DONATIONS);
-        pending.nardoTransactionId = transactionId;
-        return { status: 'mismatched', reason: 'The payment does not match the checkout', donation: pending };
+        await db.updateRow({ _id: gift._id }, { nardoTransactionId: transactionId, nardoReference: reference, needsReview: true }, DB_NAME, DONATIONS);
+        gift.nardoTransactionId = transactionId;
+        await markSession(metadataReference || reference, {
+            status: 'paid',
+            transactionId,
+            paidAt: new Date()
+        });
+        return { status: 'recorded', reason: 'More was paid than the checkout asked for', donation: gift };
     }
 
     const settings = await getSettings();
@@ -620,6 +670,7 @@ async function handleNardopayWebhook(event) {
     }, {
         source: 'nardopay',
         approved: true,
+        dedupeByClientId: false,
         adminName: 'NardoPay'
     });
 

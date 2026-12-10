@@ -215,14 +215,14 @@
             var st = document.createElement('td'); var pill = document.createElement('span');
             pill.className = 'pill ' + d.status; pill.textContent = d.status; st.appendChild(pill);
             // A payment NardoPay sent us that we could not match to a
-            // checkout, or whose amount did not agree with the checkout. The
-            // money was taken, so it is here to be checked against the
-            // NardoPay dashboard, and it says so.
+            // checkout, or one for more than the checkout asked for. The
+            // money was taken and the gift is already counted, so this is a
+            // note for the administrator rather than a reason to hold it.
             if (d.needsReview) {
                 st.appendChild(document.createTextNode(' '));
                 var flag = document.createElement('span');
-                flag.className = 'pill rejected';
-                flag.textContent = 'check';
+                flag.className = 'pill pending';
+                flag.textContent = 'note';
                 st.appendChild(flag);
             }
             tr.appendChild(st);
