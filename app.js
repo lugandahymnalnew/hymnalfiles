@@ -85,6 +85,7 @@ const feedbackApiRoute = require('./routes/feedbackRoute');
 const feedbackViewRoute = require('./routes/feedbackViewRoute');
 const bibleRoute = require('./routes/bibleRoute');
 const donationRoute = require('./routes/donationRoute');
+const registryRoute = require('./routes/registryRoute');
 const songEditRoute = require('./routes/songEditRoute');
 const songEditViewRoute = require('./routes/songEditViewRoute');
 const db = require('./modules/mongoDBApi');
@@ -117,6 +118,7 @@ app.set('trust proxy', 1);
 
 app.use('/api/bible', bibleRoute);
 app.use('/api', donationRoute);
+app.use('/api/registry', registryRoute);
 app.use('/api', songEditRoute);
 app.use('/', songEditViewRoute);
 
