@@ -120,6 +120,7 @@ app.use('/api/bible', bibleRoute);
 app.use('/api', donationRoute);
 app.use('/api/registry', registryRoute);
 app.use('/api', songEditRoute);
+app.use('/api', require('./routes/languageRoute')); 
 app.use('/', songEditViewRoute);
 
 // Admin page for donations (the page itself is a shell; every API call it
