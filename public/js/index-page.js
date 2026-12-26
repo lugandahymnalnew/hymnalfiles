@@ -1,5 +1,8 @@
 (function () {
-    let allEntries = [];
+    const collections = [
+        { label: "Children's songs", urls: ["/data/children-songs.json"], normalise: normaliseChildrenSongs },
+        { label: "Main hymns", urls: ["/lugSongs", "/api/songs/all"], normalise: normaliseMainSongs }
+    ];
 
     function escapeHtml(value) {
         return String(value ?? "")
@@ -93,6 +96,11 @@
     }
 
     function applySearch() {
+        const allEntries = collections.flatMap(collection => collection.entries || []);
+        if (!allEntries.length) {
+            document.getElementById("ind").textContent = "";
+            return;
+        }
         const input = document.getElementById("ser");
         const filter = (input?.value || "").trim().toUpperCase();
 
@@ -120,42 +128,52 @@
 
     window.serFunction = applySearch;
 
-    async function loadIndex() {
-        const container = document.getElementById("ind");
-
-        try {
-            const [mainResponse, childrenResponse] = await Promise.all([
-                fetch("/lugSongs"),
-                fetch("/data/children-songs.json")
-            ]);
-
-            if (!mainResponse.ok) {
-                throw new Error("Failed to load hymnal index");
-            }
-            if (!childrenResponse.ok) {
-                throw new Error("Failed to load children songs");
-            }
-
-            const mainSongs = await mainResponse.json();
-            const childrenSongs = await childrenResponse.json();
-
-            allEntries = [
-                ...normaliseChildrenSongs(childrenSongs),
-                ...normaliseMainSongs(mainSongs.data || [])
-            ];
-
-            renderEntries(allEntries);
-        } catch (error) {
-            if (container) {
-                container.innerHTML = `
-                    <div class="tittle">
-                        <div class="song" style="width:100%;">
-                            <b>Failed to load songs</b><br>${escapeHtml(error.message)}
-                        </div>
-                    </div>
-                `;
+    async function loadCollection(collection) {
+        for (const url of collection.urls) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 15000);
+            try {
+                const response = await fetch(url, { signal: controller.signal });
+                if (!response.ok) throw new Error("HTTP " + response.status);
+                const body = await response.json();
+                const songs = Array.isArray(body) ? body : body?.data;
+                if (!Array.isArray(songs) || !songs.length) throw new Error("Missing song list");
+                collection.entries = collection.normalise(songs);
+                return;
+            } catch (error) {
+                console.warn("Could not load " + url, error);
+            } finally {
+                clearTimeout(timer);
             }
         }
+    }
+
+    function loadIndex() {
+        const container = document.getElementById("ind");
+        if (!container) return;
+        for (const collection of collections) {
+            const status = document.createElement("div");
+            status.setAttribute("role", "status");
+            container.before(status);
+
+            async function refresh() {
+                status.textContent = "Loading " + collection.label.toLowerCase() + "...";
+                await loadCollection(collection);
+                if (collection.entries) {
+                    status.remove();
+                } else {
+                    status.textContent = collection.label + " could not be loaded. ";
+                    const retry = document.createElement("button");
+                    retry.textContent = "Try again";
+                    retry.addEventListener("click", refresh);
+                    status.append(retry);
+                }
+                applySearch();
+            }
+
+            refresh();
+        }
+        applySearch();
     }
 
     document.addEventListener("DOMContentLoaded", loadIndex);

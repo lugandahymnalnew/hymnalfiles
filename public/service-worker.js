@@ -63,10 +63,10 @@ const ki = [
 const CACHE_NAME = 'my-website-cache-v12';
 const urlsToCache = ki;
 
-// Files that decide who is signed in. These are fetched from the network
+// Sign-in and hymn search scripts. These are fetched from the network
 // first, so a new version is picked up straight away, with the cached copy
 // only as a fallback when there is no connection.
-const NETWORK_FIRST = ['/js/auth.js', '/js/forum-account.js'];
+const NETWORK_FIRST = ['/js/auth.js', '/js/forum-account.js', '/js/index-page.js'];
 
 function isApiRequest(pathname) {
   return pathname === '/api' || pathname.indexOf('/api/') === 0;
